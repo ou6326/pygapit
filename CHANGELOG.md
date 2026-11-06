@@ -6,6 +6,12 @@ uses [Semantic Versioning](https://semver.org/) and the structure follows
 
 ## [Unreleased]
 
+### Added
+
+- Export `EMMASpectrum` and `prepare_emma_spectrum` from `pygapit.stats`, so callers
+  can supply the documented `emma_remle(spectrum=...)` input, including spectra
+  computed on another device.
+
 ## [2.0.0] - 2026-09-24
 
 ### Added

@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import dataclasses
 import inspect
 from collections.abc import Callable, Iterable
+
+import numpy as np
+import pytest
 
 import pygapit
 import pygapit.gs
@@ -156,6 +160,7 @@ _MODULE_EXPORTS = {
     },
     pygapit.stats: {
         "EMMAResult",
+        "EMMASpectrum",
         "GWASResult",
         "PCAResult",
         "benjamini_hochberg",
@@ -166,6 +171,7 @@ _MODULE_EXPORTS = {
         "emmax_p3d",
         "genomic_inflation_factor",
         "get_significant_snps",
+        "prepare_emma_spectrum",
         "scale_kinship",
         "vanraden_kinship",
         "zhang_kinship",
@@ -336,3 +342,18 @@ def test_removed_plotting_api_is_not_reexported() -> None:
     }
     assert removed.isdisjoint(pygapit.__all__)
     assert removed.isdisjoint(pygapit.visualization.__all__)
+
+
+def test_exported_emma_spectrum_reproduces_the_default_fit() -> None:
+    rng = np.random.default_rng(0)
+    factor = rng.normal(size=(30, 8))
+    kinship = factor @ factor.T / 8
+    phenotype = rng.normal(size=30)
+    design = np.ones((30, 1))
+    spectrum = pygapit.stats.prepare_emma_spectrum(kinship, design)
+    assert isinstance(spectrum, pygapit.stats.EMMASpectrum)
+    supplied = pygapit.stats.emma_remle(phenotype, design, kinship, spectrum=spectrum)
+    default = pygapit.stats.emma_remle(phenotype, design, kinship)
+    assert dataclasses.astuple(supplied) == pytest.approx(
+        dataclasses.astuple(default), rel=1e-12
+    )
