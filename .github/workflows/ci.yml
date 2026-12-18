@@ -191,7 +191,7 @@ jobs:
           - name: Windows x64
             runner: windows-2025
           - name: macOS ARM64
-            runner: macos-14
+            runner: macos-15
 
     steps:
       - uses: actions/checkout@v7
