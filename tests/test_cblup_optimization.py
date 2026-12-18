@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from typing import Literal
 
 import numpy as np
@@ -224,7 +225,9 @@ def test_incidence_reuses_validated_fixed_basis(
     monkeypatch.setattr(np.linalg, "qr", unexpected_qr)
     actual = emma_remle(y, X, K, Z=Z, fixed_basis=fixed_basis)
 
-    assert actual == pytest.approx(expected, rel=1e-11, abs=1e-12)
+    assert dataclasses.astuple(actual) == pytest.approx(
+        dataclasses.astuple(expected), rel=1e-11, abs=1e-12
+    )
 
 
 def test_incidence_partial_eigendecomposition_matches_full_reml_space():

@@ -289,10 +289,17 @@ def _print_summary(label: str, result: GAPITResult) -> None:
     if result.significant is not None and len(result.significant) > 0:
         print(f"    Sig SNPs = {len(result.significant)} (Bonferroni)")
         top = result.significant.nsmallest(3, "P.value")
-        for _, row in top.iterrows():
+        for snp, chrom, pos, p_val, eff in zip(
+            top["SNP"],
+            top["Chr"],
+            top["Pos"],
+            top["P.value"],
+            top["effect"],
+            strict=True,
+        ):
             print(
-                f"      {row['SNP']}  chr{row['Chr']}:{int(float(str(row['Pos']))):,}  "
-                f"p={row['P.value']:.2e}  effect={row['effect']:.4f}"
+                f"      {snp}  chr{chrom}:{int(float(str(pos))):,}  "
+                f"p={p_val:.2e}  effect={eff:.4f}"
             )
     else:
         print("    Sig SNPs = 0 (no Bonferroni-significant hits)")

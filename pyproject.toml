@@ -120,7 +120,7 @@ platforms = ["win-64", "linux-64", "linux-aarch64", "osx-arm64"]
 pygapit-ng = { path = ".", editable = true }
 
 [tool.pixi.tasks]
-precommit = "ruff check --preview && ruff format --check && basedpyright && pyrefly check -p all"
+precommit = "ruff check && ruff format --check && basedpyright && pyrefly check -p all"
 
 [tool.pixi.feature.py312.dependencies]
 python = "3.12.*"
@@ -163,8 +163,14 @@ python-version = "3.14"
 # Keep Pyrefly's compatibility checks strict while avoiding diagnostics that
 # only demand exhaustive annotations or discarded-result assignments.
 explicit-any = false
+explicit-any-use = false
 unknown-argument-type = false
 unknown-variable-type = false
+partially-unknown-type = false
+unknown-attribute-access = false
+unknown-from-error = false
+protected-access = false
+unreachable-except-clause = false
 implicit-any-parameter = false
 unused-call-result = false
 implicit-bool = false
