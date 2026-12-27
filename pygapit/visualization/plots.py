@@ -689,7 +689,7 @@ def _kinship_heatmap(
         condensed = squareform(dist)
         Z = linkage(condensed, method="average")
         order = np.asarray(leaves_list(Z), dtype=int)
-    except (ValueError, np.linalg.LinAlgError, FloatingPointError):
+    except (ValueError, FloatingPointError):
         order = np.array(list(range(n)), dtype=int)
 
     K_sorted = K[np.ix_(order, order)]

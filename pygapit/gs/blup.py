@@ -353,7 +353,7 @@ def cblup(
     if np.any((candidates > 1) & (candidates < n)):
         try:
             cluster_tree = _kinship_cluster_tree(K_full)
-        except (ValueError, np.linalg.LinAlgError, FloatingPointError):
+        except (ValueError, FloatingPointError):
             cluster_tree = None
     best_reml = -np.inf
     best_candidate_fit: EMMAResult | None = None
@@ -375,7 +375,7 @@ def cblup(
                 best_candidate_fit = fit
                 best_K_c = K_c.copy()
                 best_Z = Z.copy()
-        except (ValueError, np.linalg.LinAlgError, FloatingPointError):
+        except (ValueError, FloatingPointError):
             compression_failed = True
         if compression_failed:
             continue
@@ -521,7 +521,7 @@ def select_super_qtns(
                 ngrids=ngrids,
                 spectrum=spectrum,
             )
-        except (ValueError, np.linalg.LinAlgError, FloatingPointError):
+        except (ValueError, FloatingPointError):
             continue
         fitted_counts.append(int(count))
         fitted_reml.append(fit.reml)

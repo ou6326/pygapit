@@ -139,7 +139,7 @@ def compress_kinship(
         if cluster_tree is None:
             cluster_tree = _kinship_cluster_tree(K)
         labels = fcluster(cluster_tree, n_groups, criterion="maxclust")
-    except (ValueError, np.linalg.LinAlgError, FloatingPointError):
+    except (ValueError, FloatingPointError):
         # Fallback: random grouping
         labels = np.tile(np.arange(n_groups), int(np.ceil(n / n_groups)))[:n] + 1
 
@@ -258,7 +258,7 @@ def cmlm_gwas(
                 best_K_c = K_c.copy()
                 best_Z = Z.copy()
                 best_n_groups = g
-        except (ValueError, np.linalg.LinAlgError, FloatingPointError):
+        except (ValueError, FloatingPointError):
             compression_failed = True
         if compression_failed:
             continue

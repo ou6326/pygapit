@@ -1385,7 +1385,7 @@ def _run_gs_and_build_pred(
             "gBreedingValue": np.round(gs_result.gebv, 4),
             "Prediction": np.round(gs_result.prediction, 4),
         })
-    except (ValueError, TypeError, np.linalg.LinAlgError) as e:
+    except (ValueError, TypeError) as e:
         warnings.warn(f"GS prediction failed: {e}")
         return None
 
@@ -1639,7 +1639,7 @@ def _save_outputs(
             save_plot(pca_plot, pca_plot_path)
             written_plot_paths.add(pca_plot_path)
 
-    except (ValueError, TypeError, OSError, np.linalg.LinAlgError) as e:
+    except (ValueError, TypeError, OSError) as e:
         warnings.warn(f"Plot generation failed: {e}")
 
     return GAPITOutputFiles(

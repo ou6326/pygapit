@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib
+from collections.abc import Callable, Collection
 from importlib.util import find_spec
 from pathlib import Path
 from types import ModuleType
@@ -56,6 +57,20 @@ class _DimensionedView(Protocol):
 
 def _runtime_object(value: object) -> object:
     return value
+
+
+def _repr_mimebundle(
+    plot: object,
+    *,
+    include: Collection[str] | None = None,
+) -> tuple[dict[str, object], dict[str, object]]:
+    hook = cast(
+        Callable[..., tuple[dict[str, object], dict[str, object]]],
+        getattr(plot, "_repr_mimebundle_"),  # noqa: B009
+    )
+    if include is None:
+        return hook()
+    return hook(include=include)
 
 
 holoviews = cast(_HoloViewsRuntime, _runtime_object(hv))
@@ -506,12 +521,12 @@ def test_notebook_views_keep_independent_backends() -> None:
     specification = plot.specification
     for backend in ("bokeh", "matplotlib", "plotly", "bokeh"):
         plot.backend = backend
-        data, _metadata = plot._repr_mimebundle_()
+        data, _metadata = _repr_mimebundle(plot)
         assert "text/html" in data
         assert plot.specification is specification
         assert store.current_backend == before
         assert other.backend == "plotly"
-    data, metadata = plot._repr_mimebundle_(include=["text/html"])
+    data, metadata = _repr_mimebundle(plot, include=["text/html"])
     assert set(data) == {"text/html"}
     assert set(metadata) <= set(data)
 
@@ -525,7 +540,7 @@ def test_aggregate_notebook_view_keeps_dynamic_graph() -> None:
         large_data="aggregate",
         backend="bokeh",
     )
-    data, _metadata = plot._repr_mimebundle_()
+    data, _metadata = _repr_mimebundle(plot)
     assert "text/html" in data
     assert "application/vnd.holoviews_exec.v0+json" in data
 
@@ -557,13 +572,11 @@ def test_three_dimensional_view_rejects_bokeh(tmp_path: Path, unsupported: str) 
             plot, tmp_path / "invalid.html", backend=cast(ThreeDBackend, unsupported)
         )
     plot.backend = "matplotlib"
-    data, _metadata = plot._repr_mimebundle_()
+    data, _metadata = _repr_mimebundle(plot)
     assert "text/html" in data
 
 
 def test_interactive_output_rejects_matplotlib_style(tmp_path: Path) -> None:
-    from collections.abc import Callable
-
     from pygapit.visualization.view import OutputBackend, Visualization
 
     # Exercise an untyped caller; the typed public call is rejected statically.

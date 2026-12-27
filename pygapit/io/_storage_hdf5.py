@@ -61,8 +61,8 @@ class HDF5GenotypeStore:
             if not isinstance(dataset, h5py.Dataset):
                 raise ValueError("HDF5 genotype must be a dataset")  # noqa: TRY004 - invalid persisted data
             self._dataset: h5py.Dataset = dataset
-            shape = t.cast(tuple[int, ...], self._dataset.shape)
-            dtype = t.cast(np.dtype[np.generic], self._dataset.dtype)
+            shape = t.cast(tuple[int, ...], self._dataset.shape)  # pyrefly: ignore[unknown-from-error]
+            dtype = t.cast(np.dtype[np.generic], self._dataset.dtype)  # pyrefly: ignore[unknown-from-error]
             if len(shape) != 2 or dtype != np.dtype(np.float64):
                 raise ValueError(
                     "HDF5 genotype dataset must be two-dimensional float64"
@@ -89,12 +89,12 @@ class HDF5GenotypeStore:
 
     @property
     def shape(self) -> tuple[int, int]:
-        shape = t.cast(tuple[int, ...], self._dataset.shape)
+        shape = t.cast(tuple[int, ...], self._dataset.shape)  # pyrefly: ignore[unknown-from-error]
         return shape[0], shape[1]
 
     @property
     def marker_chunk_size(self) -> int | None:
-        chunks = t.cast(tuple[int, ...] | None, self._dataset.chunks)
+        chunks = t.cast(tuple[int, ...] | None, self._dataset.chunks)  # pyrefly: ignore[unknown-from-error]
         return None if chunks is None else chunks[1]
 
     @property
@@ -107,7 +107,7 @@ class HDF5GenotypeStore:
 
     @property
     def closed(self) -> bool:
-        return not bool(t.cast(int, self._file.id.valid))
+        return not bool(t.cast(int, self._file.id.valid))  # pyrefly: ignore[unknown-from-error]
 
     def read_markers(
         self,
@@ -182,14 +182,15 @@ def write_hdf5_genotype(
     rows, columns = source.shape
     marker_chunk_size = min(marker_chunk_size, columns)
     sample_chunk_size = min(rows, max(1, (8 * 1024**2) // (8 * marker_chunk_size)))
-    string_dtype = t.cast(t.Callable[[str], np.dtype[np.object_]], h5py.string_dtype)(
-        "utf-8"
-    )
+    string_dtype = t.cast(
+        t.Callable[[str], np.dtype[np.object_]],
+        h5py.string_dtype,  # pyrefly: ignore[unknown-from-error]
+    )("utf-8")
 
     target = Path(path)
     created = False
     try:
-        with h5py.File(target, "x") as handle:
+        with h5py.File(target, "x") as handle:  # pyrefly: ignore[unknown-from-error]
             created = True
             create_dataset = t.cast(_DatasetWriter, handle.create_dataset)
             handle.attrs["schema_version"] = 1

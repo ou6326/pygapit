@@ -1137,7 +1137,7 @@ def test_store_rejects_incomplete_or_unsupported_format(
     elif backend == "hdf5":
         import h5py
 
-        with h5py.File(path, "r+") as handle:
+        with h5py.File(path, "r+") as handle:  # pyrefly: ignore[unknown-from-error]
             handle.attrs["complete"] = complete
             handle.attrs["schema_version"] = schema
     else:
@@ -1178,7 +1178,7 @@ def test_store_rejects_invalid_header_types(
     elif backend == "hdf5":
         import h5py
 
-        with h5py.File(path, "r+") as handle:
+        with h5py.File(path, "r+") as handle:  # pyrefly: ignore[unknown-from-error]
             handle.attrs[field] = value
     else:
         from pygapit.io._storage_zarr import _require_zarr
@@ -1206,7 +1206,7 @@ def test_store_rejects_invalid_genotype_array(
     elif backend == "hdf5":
         import h5py
 
-        with h5py.File(path, "r+") as handle:
+        with h5py.File(path, "r+") as handle:  # pyrefly: ignore[unknown-from-error]
             del handle["genotype"]
             handle["genotype"] = values
     else:
@@ -1241,7 +1241,7 @@ def test_store_rejects_misaligned_metadata(
         import h5py
 
         name = "taxa" if field == "taxa" else "markers/id"
-        with h5py.File(path, "r+") as handle:
+        with h5py.File(path, "r+") as handle:  # pyrefly: ignore[unknown-from-error]
             del handle[name]
             handle[name] = values.astype("S")
     else:

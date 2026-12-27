@@ -445,7 +445,7 @@ def _mlmm_gwas_with_state_paths(
             )
             record_model(cofactors)
             forward_states.append(np.asarray(cofactors, dtype=int))
-        except (ValueError, np.linalg.LinAlgError, FloatingPointError):
+        except (ValueError, FloatingPointError):
             cofactors.pop()
             break
         if result.h2 < 0.01:

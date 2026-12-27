@@ -207,7 +207,9 @@ def _write_strings(
     name: str,
     values: npt.NDArray[np.str_],
 ) -> None:
-    encoded = np.asarray([value.encode("utf-8") for value in values], dtype=np.bytes_)
+    encoded: npt.NDArray[np.bytes_] = np.asarray(
+        [value.encode("utf-8") for value in values], dtype=np.bytes_
+    )
     array = _create_array(
         group,
         name,
