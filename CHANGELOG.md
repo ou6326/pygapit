@@ -6,11 +6,24 @@ uses [Semantic Versioning](https://semver.org/) and the structure follows
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-27
+
 ### Added
 
 - Export `EMMASpectrum` and `prepare_emma_spectrum` from `pygapit.stats`, so callers
   can supply the documented `emma_remle(spectrum=...)` input, including spectra
   computed on another device.
+
+### Changed
+
+- Stream numeric genotype imports without building wide pandas DataFrames.
+- Reduce EMMA projection memory use with double centering for intercept-only
+  models and blocked QR-based projection for models with covariates.
+
+### Maintenance
+
+- Tighten static type checks, group Dependabot updates for GitHub Actions,
+  and move macOS smoke tests to the macOS 15 runner.
 
 ## [2.0.0] - 2026-09-24
 
@@ -281,7 +294,8 @@ uses [Semantic Versioning](https://semver.org/) and the structure follows
   selection, MLMM extended BIC, and SUPER pseudo-QTN selection now follow their
   documented statistical objectives.
 
-[Unreleased]: https://github.com/ou6326/pygapit/compare/v2.0.0...main
+[Unreleased]: https://github.com/ou6326/pygapit/compare/v2.1.0...main
+[2.1.0]: https://github.com/ou6326/pygapit/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/ou6326/pygapit/compare/v2.0.0rc2...v2.0.0
 [2.0.0rc2]: https://github.com/ou6326/pygapit/compare/v2.0.0rc1...v2.0.0rc2
 [2.0.0rc1]: https://github.com/ou6326/pygapit/compare/v1.2.4...v2.0.0rc1
