@@ -100,6 +100,44 @@ class EMMASpectrum:
         object.__setattr__(self, "basis", readonly_copy(self.basis))
 
 
+def _all_finite_array(
+    array: FloatVector | FloatMatrix, chunk_elements: int = 262_144
+) -> bool:
+    """Check finiteness by slicing along contiguous axes without copying."""
+    if len(array.shape) == 1:
+        for start in range(0, array.shape[0], chunk_elements):
+            if not bool(np.isfinite(array[start : start + chunk_elements]).all()):
+                return False
+        return True
+    rows, cols = array.shape
+    if rows == 0 or cols == 0:
+        return True
+    # Slice columns so F-ordered and column-reversed ([:, ::-1]) views avoid copies.
+    chunk_cols = max(1, chunk_elements // rows)
+    for start in range(0, cols, chunk_cols):
+        if not bool(np.isfinite(array[:, start : start + chunk_cols]).all()):
+            return False
+    return True
+
+
+def _owned_emma_spectrum(values: FloatVector, basis: FloatMatrix) -> EMMASpectrum:
+    """Wrap freshly allocated, unaliased float64 arrays without copying."""
+    if values.ndim != 1 or basis.ndim != 2:
+        raise ValueError("EMMA spectrum values must be 1D and basis must be 2D")
+    if basis.shape[1] != values.shape[0]:
+        raise ValueError("EMMA spectrum values and basis must have equal rank")
+    if values.dtype != np.float64 or basis.dtype != np.float64:
+        raise ValueError("EMMA spectrum arrays must have float64 dtype")
+    if not _all_finite_array(values) or not _all_finite_array(basis):
+        raise ValueError("EMMA spectrum arrays must contain only finite values")
+    values.flags.writeable = False
+    basis.flags.writeable = False
+    spectrum = object.__new__(EMMASpectrum)
+    object.__setattr__(spectrum, "values", values)
+    object.__setattr__(spectrum, "basis", basis)
+    return spectrum
+
+
 @dataclass(frozen=True, slots=True)
 class EMMACompactSpectrum:
     """Low-rank residual spectrum with an implicit zero-eigenvalue complement."""
@@ -144,19 +182,60 @@ def prepare_emma_fixed_basis(X: FloatMatrix) -> EMMAFixedBasis:
     return EMMAFixedBasis(basis=basis)
 
 
+def _symmetrize_inplace(matrix: FloatMatrix, block_size: int = 512) -> None:
+    """Symmetrize a square matrix in place using bounded temporary blocks."""
+    n = matrix.shape[0]
+    for start in range(0, n, block_size):
+        stop = min(start + block_size, n)
+        diag = matrix[start:stop, start:stop]
+        diag[:] = 0.5 * (diag + diag.T)
+        if stop < n:
+            upper = matrix[start:stop, stop:]
+            lower = matrix[stop:, start:stop].T
+            upper[:] = 0.5 * (upper + lower)
+            lower[:] = upper
+
+
 def _eigen_R_wo_Z(K: FloatMatrix, X: FloatMatrix) -> tuple[FloatVector, FloatMatrix]:
-    """
-    Spectral decomposition of the residual projection matrix (no Z).
-    Equivalent to emma.eigen.R.wo.Z in R.
-    Projects K onto null space of X, returns eigenvalues/vectors.
+    """Spectral decomposition of the residual projection matrix (no Z).
+
+    Equivalent to ``emma.eigen.R.wo.Z`` in R.
+    Precondition: ``X`` has full column rank ``q`` with ``0 < q < n`` (enforced
+    by public callers such as ``prepare_emma_spectrum`` and ``emma_remle``).
+    Projects ``K`` onto the null space of ``X`` in ``O(n^2 q)`` time using a
+    single Fortran-contiguous ``n x n`` buffer so ``scipy_eigh(overwrite_a=True)``
+    avoids an extra C-to-F transpose copy.
     """
     n, q = X.shape
-    # S = I - X(X'X)^-1 X'  (projection onto null space of X)
-    XtX_inv = np.linalg.pinv(X.T @ X)
-    S = np.eye(n) - X @ XtX_inv @ X.T
-    # Symmetric matrix for eigen: S(K + I)S
-    SHS = S @ (K + np.eye(n)) @ S
-    eigvals, eigvecs = np.linalg.eigh(SHS)
+    # Allocate one F-contiguous buffer for S (K + I) S to avoid a C-to-F copy
+    # inside scipy_eigh(overwrite_a=True); the default evr driver still returns
+    # a separate eigenvector array.
+    projected: FloatMatrix = np.array(K, dtype=np.float64, copy=True, order="F")
+    projected.flat[:: n + 1] += 1.0
+    _symmetrize_inplace(projected)
+
+    if q == 1 and X[0, 0] != 0.0 and bool(np.all(X[:, 0] == X[0, 0])):
+        # Intercept-only fast path: double-center in O(n^2) with O(n) scratch.
+        row_means = projected.mean(axis=1)
+        projected -= row_means[:, np.newaxis]
+        col_means = projected.mean(axis=0)
+        projected -= col_means[np.newaxis, :]
+    else:
+        # Full-rank multi-column path: orthonormal basis Q via reduced QR.
+        q_basis, _ = np.linalg.qr(X, mode="reduced")
+        mq: FloatMatrix = projected @ q_basis
+        qtmq: FloatMatrix = q_basis.T @ mq
+        qtmq = 0.5 * (qtmq + qtmq.T)
+        w: FloatMatrix = mq - 0.5 * (q_basis @ qtmq)
+        # Apply M -= Q W^T + W Q^T in contiguous column blocks (F-order).
+        block_size = max(1, min(n, (16 * 1024**2) // max(1, n * 8)))
+        for start in range(0, n, block_size):
+            stop = min(start + block_size, n)
+            block = projected[:, start:stop]
+            block -= q_basis @ w[start:stop].T
+            block -= w @ q_basis[start:stop].T
+
+    eigvals, eigvecs = scipy_eigh(projected, overwrite_a=True, check_finite=False)
     # Keep n-q non-trivial components (remove q near-zero eigenvalues)
     eigvals = eigvals[q:][::-1]
     eigvecs = eigvecs[:, q:][:, ::-1]
@@ -174,7 +253,7 @@ def prepare_emma_spectrum(K: FloatMatrix, X: FloatMatrix) -> EMMASpectrum:
     if np.linalg.matrix_rank(X) < q:
         raise ValueError("design matrix must have linearly independent columns")
     values, basis = _eigen_R_wo_Z(K, X)
-    return EMMASpectrum(values=values, basis=basis)
+    return _owned_emma_spectrum(values, basis)
 
 
 def prepare_emma_factor_spectrum(
